@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DabbaHisab — Home Tiffin & Mess Manager</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FDFBF7',
+            terracotta: {
+              50: '#FDF3F0',
+              100: '#FAE2DA',
+              200: '#F5C4B5',
+              500: '#D95D39',
+              600: '#C44D2B',
+              700: '#A33C1F',
+            },
+            saffron: {
+              50: '#FEF8EC',
+              100: '#FDEED0',
+              200: '#FBDBA0',
+              500: '#F39C12',
+              600: '#D9860B',
+              700: '#B06A06',
+            },
+            sage: {
+              50: '#EFF8F3',
+              100: '#D8EFE2',
+              200: '#B2DFC6',
+              500: '#2E8B57',
+              600: '#257247',
+              700: '#1D5937',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #FDFBF7;
+      color: #1E293B;
+      overscroll-behavior-y: contain;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .tap-btn {
+      transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      touch-action: manipulation;
+    }
+    .tap-btn:active {
+      transform: scale(0.96);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .modal-backdrop {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+    .bottom-sheet {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @media (min-width: 640px) {
+      .bottom-sheet {
+        animation: fadeIn 0.18s ease-out forwards;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-28 antialiased selection:bg-terracotta-100 selection:text-terracotta-700">
+
+  <!-- Sticky Top App Header -->
+  <header class="sticky top-0 z-30 bg-[#FDFBF7]/95 backdrop-blur-md border-b border-amber-200/60 shadow-2xs">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-terracotta-500 to-saffron-500 flex items-center justify-center text-white shadow-sm">
+          <!-- Tiffin Box SVG Icon -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+            <rect x="5" y="6" width="14" height="5" rx="1.5"/>
+            <rect x="5" y="11" width="14" height="5" rx="1.5"/>
+            <path d="M5 16v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-lg leading-tight text-slate-900 tracking-tight">DabbaHisab</h1>
+          <button type="button" id="syncStatusHeaderBtn" class="text-[11px] font-medium text-slate-500 flex items-center gap-1.5 hover:text-slate-800 transition">
+            <span id="syncStatusDot" class="w-1.5 h-1.5 rounded-full bg-sage-500 inline-block"></span>
+            <span id="syncStatusText">Offline Auto-Saved</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cloud Sync & Backup Trigger -->
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="quickSyncNowBtn" class="hidden tap-btn p-2.5 rounded-xl bg-sage-50 border border-sage-200 hover:bg-sage-100 text-sage-700 flex items-center gap-1 text-xs font-bold shadow-2xs" title="Sync Now to Google Sheets">
+          <svg id="quickSyncIcon" class="w-4 h-4 text-sage-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span class="hidden sm:inline">Sync</span>
+        </button>
+        <button type="button" id="openBackupBtn" class="tap-btn p-2.5 rounded-xl bg-white border border-amber-200/80 hover:bg-amber-50 text-slate-700 flex items-center gap-1.5 text-xs font-semibold shadow-2xs">
+          <svg class="w-4 h-4 text-terracotta-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+          </svg>
+          <span>Sheet & Backup</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Date Selector Bar -->
+    <div class="max-w-xl mx-auto px-4 pb-3">
+      <div class="flex items-center justify-between bg-amber-100/60 p-1 rounded-2xl border border-amber-200/70">
+        <button type="button" id="prevDateBtn" class="tap-btn w-10 h-10 rounded-xl bg-white shadow-2xs flex items-center justify-center text-slate-700 hover:text-terracotta-500" aria-label="Previous Day">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+
+        <div class="flex flex-col items-center justify-center px-2">
+          <div class="flex items-center gap-1.5">
+            <span id="dateLabelPrimary" class="font-display font-bold text-sm text-slate-900">Today</span>
+            <span id="todayBadge" class="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-terracotta-100 text-terracotta-700">Live</span>
+          </div>
+          <span id="dateLabelSecondary" class="text-xs text-slate-600 font-medium">Sat, 5 Dec 2026</span>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button type="button" id="jumpTodayBtn" class="hidden tap-btn px-2.5 h-10 rounded-xl bg-terracotta-500 text-white text-xs font-bold shadow-2xs">
+            Today
+          </button>
+          <button type="button" id="nextDateBtn" class="tap-btn w-10 h-10 rounded-xl bg-white shadow-2xs flex items-center justify-center text-slate-700 hover:text-terracotta-500" aria-label="Next Day">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- 3-Card Compact Summary Strip -->
+    <section class="grid grid-cols-3 gap-2.5">
+      <!-- Card 1: Dabbas Today -->
+      <div class="bg-white p-3 rounded-2xl border border-amber-200/70 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Dabbas</span>
+          <span class="w-6 h-6 rounded-lg bg-saffron-50 text-saffron-600 flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </span>
+        </div>
+        <div class="mt-2">
+          <div class="font-display font-extrabold text-xl text-slate-900 leading-none">
+            <span id="statDelivered">0</span><span class="text-sm font-semibold text-slate-400">/<span id="statTotalCust">0</span></span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1 truncate">Dabbas Today</p>
+        </div>
+      </div>
+
+      <!-- Card 2: Collected Today -->
+      <div class="bg-white p-3 rounded-2xl border border-sage-200/80 shadow-2xs flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Collected</span>
+          <span class="w-6 h-6 rounded-lg bg-sage-50 text-sage-500 flex items-center justify-center font-bold text-xs">₹</span>
+        </div>
+        <div class="mt-2">
+          <div class="font-display font-extrabold text-xl text-sage-500 leading-none">
+            ₹<span id="statCollected">0</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1 truncate">Collected Today</p>
+        </div>
+      </div>
+
+      <!-- Card 3: Total Pending -->
+      <div id="pendingSummaryCard" class="tap-btn cursor-pointer bg-white p-3 rounded-2xl border border-terracotta-200/80 shadow-2xs flex flex-col justify-between hover:border-terracotta-500">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-semibold text-terracotta-600 uppercase tracking-wide">Pending ₹</span>
+          <span class="w-6 h-6 rounded-lg bg-terracotta-50 text-terracotta-500 flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </span>
+        </div>
+        <div class="mt-2">
+          <div class="font-display font-extrabold text-xl text-terracotta-500 leading-none">
+            ₹<span id="statPending">0</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1 truncate">Total Pending</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Tabs -->
+    <section class="space-y-2.5">
+      <div class="relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+        </svg>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Search customer by name..."
+          class="w-full pl-10 pr-9 py-2.5 bg-white border border-amber-200/80 rounded-xl text-sm font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30 focus:border-terracotta-500 transition"
+        />
+        <button type="button" id="clearSearchBtn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Horizontal Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="filterTabs">
+        <button type="button" data-filter="all" class="filter-pill tap-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-terracotta-500 text-white shadow-2xs">
+          All (<span id="countAll">0</span>)
+        </button>
+        <button type="button" data-filter="daily" class="filter-pill tap-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-amber-200/80">
+          Daily (<span id="countDaily">0</span>)
+        </button>
+        <button type="button" data-filter="subscription" class="filter-pill tap-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-amber-200/80">
+          Subscription (<span id="countSub">0</span>)
+        </button>
+        <button type="button" data-filter="pending" class="filter-pill tap-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-terracotta-600 border border-terracotta-200">
+          Pending ₹ (<span id="countPending">0</span>)
+        </button>
+      </div>
+    </section>
+
+    <!-- Customer Cards List (Event Delegated) -->
+    <section id="customerList" class="space-y-3"></section>
+
+    <!-- Empty State -->
+    <section id="emptyState" class="hidden bg-white rounded-3xl border border-dashed border-amber-300 p-8 text-center space-y-4">
+      <div class="w-16 h-16 rounded-2xl bg-terracotta-50 text-terracotta-500 mx-auto flex items-center justify-center">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </div>
+      <div>
+        <h3 class="font-display font-bold text-base text-slate-900" id="emptyTitle">No Customers Yet</h3>
+        <p class="text-xs text-slate-500 mt-1 max-w-xs mx-auto leading-relaxed" id="emptySubtitle">
+          Add your daily (rozana) or monthly subscription tiffin customers to start tracking dabbas and payments effortlessly.
+        </p>
+      </div>
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+        <button type="button" id="emptyAddBtn" class="tap-btn w-full sm:w-auto px-5 py-2.5 rounded-xl bg-terracotta-500 text-white text-xs font-bold shadow-sm">
+          + Add First Customer
+        </button>
+        <button type="button" id="emptyDemoBtn" class="tap-btn w-full sm:w-auto px-4 py-2.5 rounded-xl bg-amber-50 text-slate-700 border border-amber-200 text-xs font-bold hover:bg-amber-100">
+          Load Sample Demo Data
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Floating Action Button (+ Add Customer) -->
+  <div class="fixed bottom-5 right-5 z-30">
+    <button type="button" id="fabAddCustomerBtn" class="tap-btn flex items-center gap-2 bg-gradient-to-r from-terracotta-500 to-saffron-500 text-white font-display font-bold text-sm px-5 py-3.5 rounded-2xl shadow-lg shadow-terracotta-500/30 hover:brightness-105">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+      <span>+ Add Customer</span>
+    </button>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-sm px-4"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ADD / EDIT CUSTOMER MODAL                                    -->
+  <!-- ===================================================================== -->
+  <div id="customerFormModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bottom-sheet bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h2 id="formModalTitle" class="font-display font-extrabold text-lg text-slate-900">Add New Customer</h2>
+        <button type="button" data-close-modal="customerFormModal" class="tap-btn p-2 rounded-xl bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="customerForm" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="editCustomerId" value="" />
+        <input type="hidden" id="custTypeInput" value="daily" />
+
+        <!-- Type Switcher -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Customer Type</label>
+          <div class="grid grid-cols-2 gap-2 bg-amber-100/60 p-1 rounded-2xl border border-amber-200/70">
+            <button type="button" id="typeBtnDaily" class="tap-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-2xs transition">
+              Daily (Rozana)
+            </button>
+            <button type="button" id="typeBtnSub" class="tap-btn py-2.5 px-3 rounded-xl text-xs font-bold text-slate-600 transition">
+              Subscription Plan
+            </button>
+          </div>
+        </div>
+
+        <!-- Name & Phone -->
+        <div class="space-y-3">
+          <div>
+            <label for="custNameInput" class="block text-xs font-bold text-slate-700 mb-1">Customer Name *</label>
+            <input type="text" id="custNameInput" required placeholder="e.g., Rahul Sharma" class="w-full px-3.5 py-2.5 bg-cream border border-amber-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="custPhoneInput" class="block text-xs font-bold text-slate-700 mb-1">WhatsApp / Phone</label>
+              <input type="tel" id="custPhoneInput" placeholder="9876543210" class="w-full px-3.5 py-2.5 bg-cream border border-amber-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30" />
+            </div>
+            <div>
+              <label for="custNoteInput" class="block text-xs font-bold text-slate-700 mb-1">Room / Note</label>
+              <input type="text" id="custNoteInput" placeholder="e.g., Room 4 / Office" class="w-full px-3.5 py-2.5 bg-cream border border-amber-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-terracotta-500/30" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Fields -->
+        <div id="dailyFieldsGroup" class="p-3.5 rounded-2xl bg-saffron-50/70 border border-saffron-200 space-y-2">
+          <label for="dailyRateInput" class="block text-xs font-bold text-slate-800">Per Dabba Rate (₹) *</label>
+          <input type="number" id="dailyRateInput" min="1" value="80" class="w-full px-3.5 py-2.5 bg-white border border-saffron-200 rounded-xl text-base font-display font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-saffron-500/30" />
+          <p class="text-[11px] text-slate-500">You can tick Dabba Diya & Paise Mile separately every day.</p>
+        </div>
+
+        <!-- Subscription Fields -->
+        <div id="subFieldsGroup" class="hidden p-3.5 rounded-2xl bg-terracotta-50/60 border border-terracotta-200 space-y-3">
+          <div>
+            <span class="block text-[11px] font-bold uppercase tracking-wider text-terracotta-700 mb-1.5">Quick Plan Presets</span>
+            <div id="planPresets" class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-dabbas="7" data-amount="550" class="preset-btn tap-btn py-2 px-2 rounded-xl bg-white border border-terracotta-200 text-[11px] font-bold text-slate-800 hover:bg-terracotta-50">
+                7 Days • ₹550
+              </button>
+              <button type="button" data-dabbas="15" data-amount="1150" class="preset-btn tap-btn py-2 px-2 rounded-xl bg-white border border-terracotta-200 text-[11px] font-bold text-slate-800 hover:bg-terracotta-50">
+                15 Days • ₹1150
+              </button>
+              <button type="button" data-dabbas="30" data-amount="2200" class="preset-btn tap-btn py-2 px-2 rounded-xl bg-white border border-terracotta-200 text-[11px] font-bold text-slate-800 hover:bg-terracotta-50">
+                30 Days • ₹2200
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="subTotalDabbasInput" class="block text-xs font-bold text-slate-700 mb-1">Total Dabbas *</label>
+              <input type="number" id="subTotalDabbasInput" min="1" value="30" class="w-full px-3 py-2 bg-white border border-terracotta-200 rounded-xl text-sm font-bold text-slate-900" />
+            </div>
+            <div>
+              <label for="subTotalAmountInput" class="block text-xs font-bold text-slate-700 mb-1">Plan Amount (₹) *</label>
+              <input type="number" id="subTotalAmountInput" min="0" value="2200" class="w-full px-3 py-2 bg-white border border-terracotta-200 rounded-xl text-sm font-bold text-slate-900" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div id="initialPaidWrapper">
+              <label for="subInitialPaidInput" class="block text-xs font-bold text-slate-700 mb-1">Advance Paid (₹)</label>
+              <input type="number" id="subInitialPaidInput" min="0" value="0" class="w-full px-3 py-2 bg-white border border-terracotta-200 rounded-xl text-sm font-bold text-sage-600" />
+            </div>
+            <div>
+              <label for="subStartDateInput" class="block text-xs font-bold text-slate-700 mb-1">Start Date</label>
+              <input type="date" id="subStartDateInput" class="w-full px-3 py-2 bg-white border border-terracotta-200 rounded-xl text-xs font-bold text-slate-800" />
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="tap-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-terracotta-500 to-saffron-500 text-white font-display font-bold text-sm shadow-md">
+          Save Customer
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: RECORD PAYMENT / INSTALLMENT MODAL                           -->
+  <!-- ===================================================================== -->
+  <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bottom-sheet bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 id="payModalTitle" class="font-display font-extrabold text-lg text-slate-900">Record Payment</h2>
+          <p id="payModalSubtitle" class="text-xs text-slate-500 font-medium">Customer Name</p>
+        </div>
+        <button type="button" data-close-modal="paymentModal" class="tap-btn p-2 rounded-xl bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="paymentForm" class="p-5 space-y-4">
+        <input type="hidden" id="payCustomerId" value="" />
+
+        <div class="p-3 rounded-2xl bg-terracotta-50 border border-terracotta-200 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-terracotta-700 block">Pending Balance</span>
+            <span id="payPendingBanner" class="font-display font-extrabold text-xl text-terracotta-600">₹0</span>
+          </div>
+          <button type="button" id="payFullQuickBtn" class="tap-btn px-3 py-2 rounded-xl bg-terracotta-500 text-white text-xs font-bold shadow-2xs">
+            Fill Full Due
+          </button>
+        </div>
+
+        <div>
+          <label for="payAmountInput" class="block text-xs font-bold text-slate-700 mb-1">Amount Received (₹) *</label>
+          <input type="number" id="payAmountInput" min="1" required placeholder="Enter amount" class="w-full px-3.5 py-3 bg-cream border border-amber-200 rounded-xl text-lg font-display font-extrabold text-sage-600 focus:outline-none focus:ring-2 focus:ring-sage-500/30" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="payModeInput" class="block text-xs font-bold text-slate-700 mb-1">Payment Mode</label>
+            <select id="payModeInput" class="w-full px-3 py-2.5 bg-cream border border-amber-200 rounded-xl text-xs font-bold text-slate-800">
+              <option value="UPI / GPay">UPI / GPay</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </div>
+          <div>
+            <label for="payDateInput" class="block text-xs font-bold text-slate-700 mb-1">Date</label>
+            <input type="date" id="payDateInput" class="w-full px-3 py-2.5 bg-cream border border-amber-200 rounded-xl text-xs font-bold text-slate-800" />
+          </div>
+        </div>
+
+        <div>
+          <label for="payNoteInput" class="block text-xs font-bold text-slate-700 mb-1">Note (Optional)</label>
+          <input type="text" id="payNoteInput" placeholder="e.g., 2nd installment / settled old due" class="w-full px-3.5 py-2.5 bg-cream border border-amber-200 rounded-xl text-xs font-medium text-slate-800" />
+        </div>
+
+        <button type="submit" class="tap-btn w-full py-3.5 rounded-2xl bg-sage-500 text-white font-display font-bold text-sm shadow-md hover:bg-sage-600">
+          Save Payment
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: CUSTOMER HISTORY & DETAILS MODAL                             -->
+  <!-- ===================================================================== -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bottom-sheet bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="detailName" class="font-display font-extrabold text-lg text-slate-900">Customer Name</h2>
+            <span id="detailTypeBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-saffron-100 text-saffron-700">Daily</span>
+          </div>
+          <p id="detailSubInfo" class="text-xs text-slate-500 mt-0.5">Phone • Note</p>
+        </div>
+        <button type="button" data-close-modal="detailModal" class="tap-btn p-2 rounded-xl bg-slate-100 text-slate-500 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="detailBody" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: RENEW SUBSCRIPTION PLAN MODAL                                -->
+  <!-- ===================================================================== -->
+  <div id="renewModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bottom-sheet bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-extrabold text-lg text-slate-900">Renew Subscription</h2>
+          <p id="renewCustName" class="text-xs text-slate-500 font-medium">Customer Name</p>
+        </div>
+        <button type="button" data-close-modal="renewModal" class="tap-btn p-2 rounded-xl bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="renewForm" class="p-5 space-y-4">
+        <input type="hidden" id="renewCustId" value="" />
+
+        <div id="renewCarryForwardAlert" class="hidden p-3 rounded-2xl bg-terracotta-50 border border-terracotta-200 text-xs text-terracotta-700 font-medium">
+          Previous unpaid balance of <strong id="renewOldDueText">₹0</strong> will be added to the new cycle automatically.
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="renewDabbasInput" class="block text-xs font-bold text-slate-700 mb-1">New Total Dabbas *</label>
+            <input type="number" id="renewDabbasInput" min="1" value="30" required class="w-full px-3.5 py-2.5 bg-cream border border-amber-200 rounded-xl text-sm font-bold text-slate-900" />
+          </div>
+          <div>
+            <label for="renewAmountInput" class="block text-xs font-bold text-slate-700 mb-1">New Plan Amount (₹) *</label>
+            <input type="number" id="renewAmountInput" min="0" value="2200" required class="w-full px-3.5 py-2.5 bg-cream border border-amber-200 rounded-xl text-sm font-bold text-slate-900" />
+          </div>
+        </div>
+
+        <div>
+          <label for="renewPaidNowInput" class="block text-xs font-bold text-slate-700 mb-1">Amount Paid Now (₹)</label>
+          <input type="number" id="renewPaidNowInput" min="0" value="0" class="w-full px-3.5 py-2.5 bg-cream border border-amber-200 rounded-xl text-sm font-bold text-sage-600" />
+        </div>
+
+        <button type="submit" class="tap-btn w-full py-3.5 rounded-2xl bg-terracotta-500 text-white font-display font-bold text-sm shadow-md">
+          Start New Cycle
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: GOOGLE SHEETS SYNC & DATA BACKUP MODAL                       -->
+  <!-- ===================================================================== -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bottom-sheet bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-extrabold text-lg text-slate-900">Google Sheets Sync & Backup</h2>
+          <p id="modalSyncSubtitle" class="text-xs text-slate-500 font-medium">Low-API-Call Debounced Cloud Sync (4s batching)</p>
+        </div>
+        <button type="button" data-close-modal="backupModal" class="tap-btn p-2 rounded-xl bg-slate-100 text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Google Apps Script URL Config -->
+        <div class="p-4 rounded-2xl bg-sage-50/70 border border-sage-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-sage-700">Google Sheets Web App URL</span>
+            <span id="sheetConnectionBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-sage-200">Not Connected</span>
+          </div>
+
+          <input
+            type="url"
+            id="sheetWebAppUrlInput"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2.5 bg-white border border-sage-200 rounded-xl text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-sage-500/30"
+          />
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="saveSheetUrlBtn" class="tap-btn py-2.5 px-2 rounded-xl bg-sage-500 text-white text-xs font-bold shadow-2xs hover:bg-sage-600">
+              Save & Test
+            </button>
+            <button type="button" id="manualPushSheetBtn" class="tap-btn py-2.5 px-2 rounded-xl bg-white text-slate-800 border border-sage-200 text-xs font-bold hover:bg-sage-100/50">
+              Push to Sheet
+            </button>
+            <button type="button" id="manualPullSheetBtn" class="tap-btn py-2.5 px-2 rounded-xl bg-white text-slate-800 border border-sage-200 text-xs font-bold hover:bg-sage-100/50">
+              Pull from Sheet
+            </button>
+          </div>
+
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            <strong>Smart Batching:</strong> Every tap saves locally in 0ms. Cloud API calls wait <strong>4 seconds</strong> after your last tap (or when minimizing the app) so rapid/accidental taps only make <strong>1 single API call</strong>.
+          </p>
+        </div>
+
+        <!-- Copyable Google Apps Script Setup Guide -->
+        <div class="p-3.5 rounded-2xl bg-cream border border-amber-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800">1-Minute Google Sheet Setup (Code.gs)</span>
+            <button type="button" id="copyAppsScriptBtn" class="tap-btn px-2.5 py-1 rounded-lg bg-terracotta-500 text-white text-[11px] font-bold shadow-2xs">
+              Copy Code.gs
+            </button>
+          </div>
+          <ol class="text-[11px] text-slate-600 space-y-1 list-decimal list-inside leading-relaxed">
+            <li>Open a new <strong>Google Sheet</strong> &rarr; click <strong>Extensions &rarr; Apps Script</strong>.</li>
+            <li>Paste the copied code, click <strong>Deploy &rarr; New deployment &rarr; Web app</strong>.</li>
+            <li>Set <em>Who has access</em> to <strong>Anyone</strong>, copy the Web App URL, and paste it above.</li>
+          </ol>
+          <textarea id="appsScriptCodeBox" readonly rows="4" class="w-full p-2.5 bg-slate-900 text-amber-100 font-mono text-[10px] rounded-xl focus:outline-none">function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('DabbaHisabDB') || ss.insertSheet('DabbaHisabDB');
+  var raw = sheet.getRange('A1').getValue();
+  var payload = raw ? raw : JSON.stringify({ customers: [], updatedAt: null });
+  return ContentService.createTextOutput(payload).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('DabbaHisabDB') || ss.insertSheet('DabbaHisabDB');
+  var body = e.postData && e.postData.contents ? e.postData.contents : '{}';
+  var parsed = JSON.parse(body);
+  sheet.getRange('A1').setValue(JSON.stringify(parsed));
+  sheet.getRange('B1').setValue('Last Synced: ' + new Date().toLocaleString());
+  updateReadableSummarySheet(ss, parsed.customers || []);
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, count: (parsed.customers || []).length }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function updateReadableSummarySheet(ss, customers) {
+  var view = ss.getSheetByName('Customers_View') || ss.insertSheet('Customers_View');
+  view.clearContents();
+  view.appendRow(['Name', 'Type', 'Phone', 'Note', 'Dabbas Taken', 'Total Paid (Rs)', 'Pending Due (Rs)']);
+  customers.forEach(function(c) {
+    var deliveries = c.deliveries || {};
+    var count = Object.keys(deliveries).filter(function(k) { return deliveries[k] && deliveries[k].delivered; }).length;
+    var paid = (c.payments || []).reduce(function(s, p) { return s + Number(p.amount || 0); }, 0);
+    var billed = c.type === 'daily'
+      ? Object.keys(deliveries).reduce(function(s, k) { return s + (deliveries[k] && deliveries[k].delivered ? Number(deliveries[k].rate || c.rate || 0) : 0); }, 0)
+      : Number((c.subPlan && c.subPlan.totalAmount) || 0);
+    var due = Math.max(0, billed - paid);
+    view.appendRow([c.name, c.type, c.phone || '', c.note || '', count, paid, due]);
+  });
+}</textarea>
+        </div>
+
+        <!-- Local JSON Backup & Restore -->
+        <div class="space-y-2 pt-1">
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Local File Backup</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="exportBackupBtn" class="tap-btn p-3 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+              <span>Download .JSON</span>
+            </button>
+
+            <label class="tap-btn cursor-pointer p-3 rounded-xl bg-amber-50 hover:bg-amber-100/70 border border-amber-200 text-slate-800 text-xs font-bold flex items-center justify-center gap-1.5">
+              <span>Restore .JSON</span>
+              <input type="file" id="importBackupInput" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <button type="button" id="backupLoadDemoBtn" class="tap-btn flex-1 py-2.5 px-3 rounded-xl bg-saffron-50 text-saffron-700 text-xs font-bold border border-saffron-200">
+            Load Demo Data
+          </button>
+          <button type="button" id="resetAllDataBtn" class="tap-btn py-2.5 px-3 rounded-xl bg-terracotta-50 text-terracotta-600 text-xs font-bold border border-terracotta-200">
+            Reset All
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: CUSTOM CONFIRMATION DIALOG (Replaces browser confirm())      -->
+  <!-- ===================================================================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-3xl shadow-2xl p-5 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-terracotta-100 text-terracotta-600 mx-auto flex items-center justify-center">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      </div>
+      <div>
+        <h3 id="confirmTitle" class="font-display font-extrabold text-base text-slate-900">Are you sure?</h3>
+        <p id="confirmMessage" class="text-xs text-slate-500 mt-1">This action cannot be undone.</p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-close-modal="confirmModal" class="tap-btn flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+        <button type="button" id="confirmProceedBtn" class="tap-btn flex-1 py-2.5 rounded-xl bg-terracotta-500 text-white text-xs font-bold">Yes, Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC (CLEAN EVENT DELEGATION)                 -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'dabbahisab_v1_data';
+      const SHEET_URL_KEY = 'dabbahisab_sheet_webapp_url';
+      const DIRTY_FLAG_KEY = 'dabbahisab_is_dirty';
+      const DEBOUNCE_DELAY_MS = 4000;
+
+      let appState = {
+        customers: [],
+        selectedDate: getTodayISO(),
+        activeFilter: 'all',
+        updatedAt: null
+      };
+
+      let sheetWebAppUrl = '';
+      let isDirty = false;
+      let isSyncing = false;
+      let debounceTimerId = null;
+      let lastSyncedTimeStr = '';
+
+      let currentModalPendingDue = 0;
+      let pendingConfirmCallback = null;
+
+      // =====================================================================
+      // UTILITIES
+      // =====================================================================
+
+      function generateId(prefix) {
+        return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      function getTodayISO() {
+        const now = new Date();
+        const offset = now.getTimezoneOffset() * 60000;
+        return new Date(now.getTime() - offset).toISOString().split('T')[0];
+      }
+
+      function formatReadableDate(isoStr) {
+        if (!isoStr || !isoStr.includes('-')) return isoStr || '';
+        const [y, m, d] = isoStr.split('-').map(Number);
+        const dateObj = new Date(y, m - 1, d);
+        return dateObj.toLocaleDateString('en-IN', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        });
+      }
+
+      function getRelativeDateTitle(isoStr) {
+        const today = getTodayISO();
+        if (isoStr === today) return 'Today';
+
+        const [ty, tm, td] = today.split('-').map(Number);
+        const tDate = new Date(ty, tm - 1, td);
+        const [sy, sm, sd] = isoStr.split('-').map(Number);
+        const sDate = new Date(sy, sm - 1, sd);
+
+        const diffDays = Math.round((sDate - tDate) / (1000 * 60 * 60 * 24));
+        if (diffDays === -1) return 'Yesterday';
+        if (diffDays === 1) return 'Tomorrow';
+        return sDate.toLocaleDateString('en-IN', { weekday: 'long' });
+      }
+
+      function escapeHTML(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, type) {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const toast = document.createElement('div');
+        const bgClass = type === 'error'
+          ? 'bg-terracotta-600 text-white'
+          : type === 'info'
+            ? 'bg-slate-800 text-white'
+            : 'bg-sage-500 text-white';
+
+        toast.className = `${bgClass} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-bold flex items-center gap-2 transition-all duration-200`;
+        toast.innerHTML = `<span>${type === 'error' ? '!' : '✓'}</span><span>${escapeHTML(message)}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-8px)';
+          setTimeout(() => toast.remove(), 220);
+        }, 2100);
+      }
+
+      // =====================================================================
+      // STORAGE & LOW-API-CALL DEBOUNCED GOOGLE SHEETS SYNC ENGINE
+      // =====================================================================
+
+      function loadState() {
+        try {
+          sheetWebAppUrl = (localStorage.getItem(SHEET_URL_KEY) || '').trim();
+          isDirty = localStorage.getItem(DIRTY_FLAG_KEY) === 'true';
+
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.customers)) {
+              appState.customers = parsed.customers;
+              appState.updatedAt = parsed.updatedAt || null;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to load storage:', err);
+        }
+        updateSyncUI();
+      }
+
+      function setDirtyFlag(val) {
+        isDirty = Boolean(val);
+        try {
+          localStorage.setItem(DIRTY_FLAG_KEY, isDirty ? 'true' : 'false');
+        } catch (e) {}
+      }
+
+      function updateSyncUI(customErrorMsg) {
+        const dotEl = document.getElementById('syncStatusDot');
+        const textEl = document.getElementById('syncStatusText');
+        const quickBtn = document.getElementById('quickSyncNowBtn');
+        const quickIcon = document.getElementById('quickSyncIcon');
+        const badgeEl = document.getElementById('sheetConnectionBadge');
+
+        if (!dotEl || !textEl) return;
+
+        if (!sheetWebAppUrl) {
+          dotEl.className = 'w-1.5 h-1.5 rounded-full bg-sage-500 inline-block';
+          textEl.textContent = 'Offline Auto-Saved';
+          if (quickBtn) quickBtn.classList.add('hidden');
+          if (badgeEl) {
+            badgeEl.textContent = 'Not Connected';
+            badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-white text-slate-600 border border-sage-200';
+          }
+          return;
+        }
+
+        if (quickBtn) quickBtn.classList.remove('hidden');
+        if (badgeEl) {
+          badgeEl.textContent = 'Connected ✓';
+          badgeEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-md bg-sage-500 text-white';
+        }
+
+        if (customErrorMsg) {
+          dotEl.className = 'w-1.5 h-1.5 rounded-full bg-terracotta-500 inline-block';
+          textEl.textContent = customErrorMsg;
+          if (quickIcon) quickIcon.classList.remove('animate-spin');
+          return;
+        }
+
+        if (isSyncing) {
+          dotEl.className = 'w-1.5 h-1.5 rounded-full bg-saffron-500 animate-ping inline-block';
+          textEl.textContent = 'Syncing to Sheet...';
+          if (quickIcon) quickIcon.classList.add('animate-spin');
+        } else if (isDirty) {
+          dotEl.className = 'w-1.5 h-1.5 rounded-full bg-saffron-500 inline-block';
+          textEl.textContent = 'Unsaved (syncing in 4s...)';
+          if (quickIcon) quickIcon.classList.remove('animate-spin');
+        } else {
+          dotEl.className = 'w-1.5 h-1.5 rounded-full bg-sage-500 inline-block';
+          textEl.textContent = lastSyncedTimeStr ? `Synced • ${lastSyncedTimeStr}` : 'Synced with Google Sheet';
+          if (quickIcon) quickIcon.classList.remove('animate-spin');
+        }
+      }
+
+      function saveState(skipCloudSchedule) {
+        appState.updatedAt = new Date().toISOString();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            customers: appState.customers,
+            updatedAt: appState.updatedAt
+          }));
+        } catch (err) {
+          showToast('Storage full! Please download a backup.', 'error');
+        }
+
+        if (!skipCloudSchedule && sheetWebAppUrl) {
+          setDirtyFlag(true);
+          scheduleDebouncedSync();
+        } else {
+          updateSyncUI();
+        }
+      }
+
+      function scheduleDebouncedSync() {
+        if (!sheetWebAppUrl) return;
+        if (debounceTimerId) {
+          clearTimeout(debounceTimerId);
+        }
+        updateSyncUI();
+        debounceTimerId = setTimeout(() => {
+          debounceTimerId = null;
+          pushToGoogleSheet(false);
+        }, DEBOUNCE_DELAY_MS);
+      }
+
+      async function pushToGoogleSheet(isManual) {
+        if (!sheetWebAppUrl) {
+          if (isManual) showToast('Paste your Google Apps Script URL first.', 'error');
+          return;
+        }
+        if (isSyncing) return;
+
+        if (debounceTimerId) {
+          clearTimeout(debounceTimerId);
+          debounceTimerId = null;
+        }
+
+        isSyncing = true;
+        updateSyncUI();
+
+        const payload = JSON.stringify({
+          customers: appState.customers,
+          updatedAt: appState.updatedAt || new Date().toISOString()
+        });
+
+        try {
+          // Use text/plain to avoid CORS preflight OPTIONS requests on Google Apps Script
+          const res = await fetch(sheetWebAppUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payload
+          });
+
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+
+          setDirtyFlag(false);
+          isSyncing = false;
+          lastSyncedTimeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+          updateSyncUI();
+
+          if (isManual) {
+            showToast('Synced to Google Sheet!', 'success');
+          }
+        } catch (err) {
+          console.error('Sheet push failed:', err);
+          isSyncing = false;
+          updateSyncUI('Offline • Saved locally');
+          if (isManual) {
+            showToast('Could not reach Google Sheet. Saved locally.', 'error');
+          }
+        }
+      }
+
+      async function pullFromGoogleSheet(isManual) {
+        if (!sheetWebAppUrl) {
+          if (isManual) showToast('Paste your Google Apps Script URL first.', 'error');
+          return;
+        }
+
+        // Never overwrite unsynced local changes on auto-load; push local edits first
+        if (!isManual && isDirty) {
+          await pushToGoogleSheet(false);
+          return;
+        }
+
+        if (isSyncing) return;
+        isSyncing = true;
+        updateSyncUI();
+
+        try {
+          const sep = sheetWebAppUrl.includes('?') ? '&' : '?';
+          const res = await fetch(`${sheetWebAppUrl}${sep}action=load&t=${Date.now()}`, {
+            method: 'GET'
+          });
+
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+
+          if (data && Array.isArray(data.customers)) {
+            appState.customers = data.customers;
+            appState.updatedAt = data.updatedAt || new Date().toISOString();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              customers: appState.customers,
+              updatedAt: appState.updatedAt
+            }));
+            setDirtyFlag(false);
+            lastSyncedTimeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+            renderAll();
+            if (isManual) {
+              showToast(`Loaded ${data.customers.length} customers from Sheet!`, 'success');
+            }
+          }
+          isSyncing = false;
+          updateSyncUI();
+        } catch (err) {
+          console.error('Sheet pull failed:', err);
+          isSyncing = false;
+          updateSyncUI('Offline • Using local data');
+          if (isManual) {
+            showToast('Could not fetch from Google Sheet.', 'error');
+          }
+        }
+      }
+
+      function flushPendingSyncOnHide() {
+        if (!sheetWebAppUrl || !isDirty) return;
+        if (debounceTimerId) {
+          clearTimeout(debounceTimerId);
+          debounceTimerId = null;
+        }
+
+        const payload = JSON.stringify({
+          customers: appState.customers,
+          updatedAt: appState.updatedAt || new Date().toISOString()
+        });
+
+        try {
+          if (navigator.sendBeacon) {
+            const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
+            const queued = navigator.sendBeacon(sheetWebAppUrl, blob);
+            if (queued) {
+              setDirtyFlag(false);
+              lastSyncedTimeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+              updateSyncUI();
+              return;
+            }
+          }
+          fetch(sheetWebAppUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: payload,
+            keepalive: true
+          }).then(() => {
+            setDirtyFlag(false);
+            updateSyncUI();
+          }).catch(() => {});
+        } catch (e) {}
+      }
+
+      // =====================================================================
+      // CALCULATIONS (100% INDEPENDENT DABBA & PAYMENT LOGIC)
+      // =====================================================================
+
+      function getDailyStats(cust, dateStr) {
+        const deliveries = cust.deliveries || {};
+        const payments = cust.payments || [];
+
+        const isDeliveredOnDate = Boolean(deliveries[dateStr] && deliveries[dateStr].delivered);
+        const rateOnDate = (deliveries[dateStr] && deliveries[dateStr].rate !== undefined)
+          ? Number(deliveries[dateStr].rate)
+          : Number(cust.rate || 80);
+
+        let totalDeliveredCount = 0;
+        let totalBilled = 0;
+        Object.values(deliveries).forEach(entry => {
+          if (entry && entry.delivered) {
+            totalDeliveredCount++;
+            totalBilled += Number(entry.rate || cust.rate || 0);
+          }
+        });
+
+        let totalPaid = 0;
+        let paidOnDate = 0;
+        let hasQuickPaymentOnDate = false;
+
+        payments.forEach(p => {
+          const amt = Number(p.amount || 0);
+          totalPaid += amt;
+          if (p.date === dateStr) {
+            paidOnDate += amt;
+            if (p.isDailyQuick) {
+              hasQuickPaymentOnDate = true;
+            }
+          }
+        });
+
+        const pendingDue = Math.max(0, totalBilled - totalPaid);
+
+        // Explicitly check whether payment was recorded for this specific date.
+        // Never returns true just because pendingDue === 0 on a brand-new customer.
+        const isPaidForDate = Boolean(hasQuickPaymentOnDate || paidOnDate > 0);
+
+        return {
+          isDeliveredOnDate,
+          rateOnDate,
+          totalDeliveredCount,
+          totalBilled,
+          totalPaid,
+          paidOnDate,
+          pendingDue,
+          isPaidForDate
+        };
+      }
+
+      function getSubStats(cust, dateStr) {
+        const plan = cust.subPlan || { totalDabbas: 30, totalAmount: 0, startDate: getTodayISO() };
+        const deliveries = cust.deliveries || {};
+        const payments = cust.payments || [];
+
+        const isDeliveredOnDate = Boolean(deliveries[dateStr] && deliveries[dateStr].delivered);
+        const consumedCount = Object.values(deliveries).filter(d => d && d.delivered).length;
+        const totalDabbas = Number(plan.totalDabbas || 30);
+        const remainingDabbas = totalDabbas - consumedCount;
+
+        const totalAmount = Number(plan.totalAmount || 0);
+        const totalPaid = payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+        const pendingDue = Math.max(0, totalAmount - totalPaid);
+
+        return {
+          isDeliveredOnDate,
+          consumedCount,
+          totalDabbas,
+          remainingDabbas,
+          totalAmount,
+          totalPaid,
+          pendingDue,
+          isExpiringSoon: remainingDabbas > 0 && remainingDabbas <= 2,
+          isExpired: remainingDabbas <= 0
+        };
+      }
+
+      // =====================================================================
+      // DATE NAVIGATION
+      // =====================================================================
+
+      function updateDateHeader() {
+        const today = getTodayISO();
+        const sel = appState.selectedDate;
+        document.getElementById('dateLabelPrimary').textContent = getRelativeDateTitle(sel);
+        document.getElementById('dateLabelSecondary').textContent = formatReadableDate(sel);
+
+        const todayBadge = document.getElementById('todayBadge');
+        const jumpBtn = document.getElementById('jumpTodayBtn');
+
+        if (sel === today) {
+          todayBadge.classList.remove('hidden');
+          jumpBtn.classList.add('hidden');
+        } else {
+          todayBadge.classList.add('hidden');
+          jumpBtn.classList.remove('hidden');
+        }
+      }
+
+      function changeDate(deltaDays) {
+        const [y, m, d] = appState.selectedDate.split('-').map(Number);
+        const dt = new Date(y, m - 1, d + deltaDays);
+        const offset = dt.getTimezoneOffset() * 60000;
+        appState.selectedDate = new Date(dt.getTime() - offset).toISOString().split('T')[0];
+        updateDateHeader();
+        renderAll();
+      }
+
+      function jumpToToday() {
+        appState.selectedDate = getTodayISO();
+        updateDateHeader();
+        renderAll();
+      }
+
+      // =====================================================================
+      // INDEPENDENT TOGGLES: DABBA DIYA & PAISE MILE
+      // =====================================================================
+
+      function toggleDabbaDelivered(custId) {
+        const cust = appState.customers.find(c => c.id === custId);
+        if (!cust) return;
+
+        const dateStr = appState.selectedDate;
+        if (!cust.deliveries) cust.deliveries = {};
+
+        const currentlyDelivered = Boolean(cust.deliveries[dateStr] && cust.deliveries[dateStr].delivered);
+
+        if (currentlyDelivered) {
+          delete cust.deliveries[dateStr];
+          showToast(`Unmarked dabba for ${cust.name}`, 'info');
+        } else {
+          cust.deliveries[dateStr] = {
+            delivered: true,
+            rate: cust.type === 'daily' ? Number(cust.rate || 80) : 0
+          };
+          showToast(`Dabba marked delivered to ${cust.name}!`, 'success');
+        }
+
+        // Note: Never touches cust.payments
+        saveState();
+        renderAll();
+      }
+
+      function toggleDailyPaidToday(custId) {
+        const cust = appState.customers.find(c => c.id === custId);
+        if (!cust || cust.type !== 'daily') return;
+
+        const dateStr = appState.selectedDate;
+        if (!cust.payments) cust.payments = [];
+
+        const rate = Number(cust.rate || 80);
+        const existingQuickIdx = cust.payments.findIndex(p => p.date === dateStr && p.isDailyQuick);
+        const existingAnyDateIdx = cust.payments.findIndex(p => p.date === dateStr);
+
+        if (existingQuickIdx !== -1) {
+          cust.payments.splice(existingQuickIdx, 1);
+          showToast(`Payment unmarked for ${cust.name}`, 'info');
+        } else if (existingAnyDateIdx !== -1) {
+          cust.payments.splice(existingAnyDateIdx, 1);
+          showToast(`Payment unmarked for ${cust.name}`, 'info');
+        } else {
+          cust.payments.push({
+            id: generateId('pay'),
+            date: dateStr,
+            amount: rate,
+            mode: 'Cash / UPI',
+            note: 'Daily dabba payment',
+            isDailyQuick: true
+          });
+          showToast(`₹${rate} received from ${cust.name}!`, 'success');
+        }
+
+        // Note: Never touches cust.deliveries
+        saveState();
+        renderAll();
+      }
+
+      // =====================================================================
+      // RENDERING
+      // =====================================================================
+
+      function setFilter(filterName) {
+        appState.activeFilter = filterName;
+
+        document.querySelectorAll('.filter-pill').forEach(btn => {
+          const isTarget = btn.dataset.filter === filterName;
+          if (isTarget) {
+            btn.className = 'filter-pill tap-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-terracotta-500 text-white shadow-2xs';
+          } else if (btn.dataset.filter === 'pending') {
+            btn.className = 'filter-pill tap-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-terracotta-600 border border-terracotta-200';
+          } else {
+            btn.className = 'filter-pill tap-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-slate-700 border border-amber-200/80';
+          }
+        });
+
+        renderCustomers();
+      }
+
+      function renderAll() {
+        const dateStr = appState.selectedDate;
+        let deliveredCount = 0;
+        let collectedOnDate = 0;
+        let totalPendingAll = 0;
+
+        let countAll = appState.customers.length;
+        let countDaily = 0;
+        let countSub = 0;
+        let countPending = 0;
+
+        appState.customers.forEach(cust => {
+          if (cust.type === 'daily') {
+            countDaily++;
+            const st = getDailyStats(cust, dateStr);
+            if (st.isDeliveredOnDate) deliveredCount++;
+            collectedOnDate += st.paidOnDate;
+            totalPendingAll += st.pendingDue;
+            if (st.pendingDue > 0) countPending++;
+          } else {
+            countSub++;
+            const st = getSubStats(cust, dateStr);
+            if (st.isDeliveredOnDate) deliveredCount++;
+            const paidToday = (cust.payments || [])
+              .filter(p => p.date === dateStr)
+              .reduce((s, p) => s + Number(p.amount || 0), 0);
+            collectedOnDate += paidToday;
+            totalPendingAll += st.pendingDue;
+            if (st.pendingDue > 0) countPending++;
+          }
+        });
+
+        document.getElementById('statDelivered').textContent = deliveredCount;
+        document.getElementById('statTotalCust').textContent = countAll;
+        document.getElementById('statCollected').textContent = collectedOnDate.toLocaleString('en-IN');
+        document.getElementById('statPending').textContent = totalPendingAll.toLocaleString('en-IN');
+
+        document.getElementById('countAll').textContent = countAll;
+        document.getElementById('countDaily').textContent = countDaily;
+        document.getElementById('countSub').textContent = countSub;
+        document.getElementById('countPending').textContent = countPending;
+
+        renderCustomers();
+      }
+
+      function renderCustomers() {
+        const listEl = document.getElementById('customerList');
+        const emptyEl = document.getElementById('emptyState');
+        const searchInput = document.getElementById('searchInput');
+        const clearBtn = document.getElementById('clearSearchBtn');
+        const query = (searchInput.value || '').trim().toLowerCase();
+
+        if (query.length > 0) {
+          clearBtn.classList.remove('hidden');
+        } else {
+          clearBtn.classList.add('hidden');
+        }
+
+        const dateStr = appState.selectedDate;
+
+        const filtered = appState.customers.filter(cust => {
+          if (query) {
+            const hay = `${cust.name} ${cust.note || ''} ${cust.phone || ''}`.toLowerCase();
+            if (!hay.includes(query)) return false;
+          }
+
+          if (appState.activeFilter === 'daily' && cust.type !== 'daily') return false;
+          if (appState.activeFilter === 'subscription' && cust.type !== 'subscription') return false;
+          if (appState.activeFilter === 'pending') {
+            const due = cust.type === 'daily'
+              ? getDailyStats(cust, dateStr).pendingDue
+              : getSubStats(cust, dateStr).pendingDue;
+            if (due <= 0) return false;
+          }
+
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          const emptyTitle = document.getElementById('emptyTitle');
+          const emptySubtitle = document.getElementById('emptySubtitle');
+          const emptyDemoBtn = document.getElementById('emptyDemoBtn');
+
+          if (appState.customers.length === 0) {
+            emptyTitle.textContent = 'No Customers Yet';
+            emptySubtitle.textContent = 'Add your daily (rozana) or monthly subscription tiffin customers to start tracking dabbas and payments effortlessly.';
+            emptyDemoBtn.classList.remove('hidden');
+          } else {
+            emptyTitle.textContent = 'No Matching Customers';
+            emptySubtitle.textContent = 'Try clearing your search or switching the filter tab above.';
+            emptyDemoBtn.classList.add('hidden');
+          }
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = filtered.map(cust => {
+          return cust.type === 'daily'
+            ? buildDailyCardHTML(cust, dateStr)
+            : buildSubCardHTML(cust, dateStr);
+        }).join('');
+      }
+
+      function buildDailyCardHTML(cust, dateStr) {
+        const st = getDailyStats(cust, dateStr);
+        const safeId = escapeHTML(cust.id);
+
+        const dabbaBtnClass = st.isDeliveredOnDate
+          ? 'bg-saffron-500 text-white border-saffron-500 shadow-xs'
+          : 'bg-cream text-slate-700 border-amber-200 hover:border-saffron-500';
+
+        const paidBtnClass = st.isPaidForDate
+          ? 'bg-sage-500 text-white border-sage-500 shadow-xs'
+          : 'bg-cream text-slate-700 border-amber-200 hover:border-sage-500';
+
+        return `
+          <article class="bg-white rounded-2xl border ${st.isDeliveredOnDate && st.isPaidForDate ? 'border-sage-200' : 'border-amber-200/80'} p-4 shadow-2xs space-y-3">
+            <!-- Header Row -->
+            <div class="flex items-start justify-between gap-2">
+              <div data-action="open-detail" data-id="${safeId}" class="cursor-pointer flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-display font-bold text-base text-slate-900 truncate">${escapeHTML(cust.name)}</h3>
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-saffron-100 text-saffron-700">
+                    Daily • ₹${cust.rate}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5 truncate">
+                  ${cust.note ? escapeHTML(cust.note) : `${st.totalDeliveredCount} dabbas total`}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-action="whatsapp" data-id="${safeId}" class="tap-btn p-2 rounded-xl bg-sage-50 text-sage-600 hover:bg-sage-100" title="Send WhatsApp Hisab">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+                </button>
+                <button type="button" data-action="open-detail" data-id="${safeId}" class="tap-btn p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200" title="View History & Edit">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v.01M12 12v.01M12 19v.01"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Two Independent Thumb Toggles: Dabba Diya & Paise Mile -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" data-action="toggle-dabba" data-id="${safeId}" class="tap-btn py-3 px-3 rounded-xl border-2 font-display font-bold text-xs flex items-center justify-center gap-2 ${dabbaBtnClass}">
+                <span class="w-5 h-5 rounded-md flex items-center justify-center ${st.isDeliveredOnDate ? 'bg-white/25' : 'bg-white border border-amber-300'}">
+                  ${st.isDeliveredOnDate ? '✓' : ''}
+                </span>
+                <span>Dabba Diya</span>
+              </button>
+
+              <button type="button" data-action="toggle-paid" data-id="${safeId}" class="tap-btn py-3 px-3 rounded-xl border-2 font-display font-bold text-xs flex items-center justify-center gap-2 ${paidBtnClass}">
+                <span class="w-5 h-5 rounded-md flex items-center justify-center ${st.isPaidForDate ? 'bg-white/25' : 'bg-white border border-amber-300'}">
+                  ${st.isPaidForDate ? '✓' : '₹'}
+                </span>
+                <span>Paise Mile</span>
+              </button>
+            </div>
+
+            <!-- Running Udhaar Footer -->
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <div>
+                ${st.pendingDue > 0
+                  ? `<span class="font-bold text-terracotta-500">Udhaar Due: ₹${st.pendingDue.toLocaleString('en-IN')}</span>`
+                  : `<span class="font-semibold text-sage-600">All Clear • No Udhaar</span>`
+                }
+              </div>
+              <button type="button" data-action="open-payment" data-id="${safeId}" class="tap-btn px-2.5 py-1 rounded-lg font-bold text-[11px] ${st.pendingDue > 0 ? 'bg-terracotta-50 text-terracotta-600 border border-terracotta-200' : 'bg-slate-100 text-slate-600'}">
+                ${st.pendingDue > 0 ? '+ Settle Udhaar' : '+ Add ₹'}
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      function buildSubCardHTML(cust, dateStr) {
+        const st = getSubStats(cust, dateStr);
+        const safeId = escapeHTML(cust.id);
+
+        const dabbaPct = Math.min(100, Math.round((st.consumedCount / Math.max(1, st.totalDabbas)) * 100));
+        const payPct = Math.min(100, Math.round((st.totalPaid / Math.max(1, st.totalAmount)) * 100));
+
+        const dabbaBtnClass = st.isDeliveredOnDate
+          ? 'bg-saffron-500 text-white border-saffron-500 shadow-xs'
+          : 'bg-cream text-slate-700 border-amber-200 hover:border-saffron-500';
+
+        return `
+          <article class="bg-white rounded-2xl border ${st.isExpired ? 'border-terracotta-300' : 'border-amber-200/80'} p-4 shadow-2xs space-y-3">
+            <!-- Header Row -->
+            <div class="flex items-start justify-between gap-2">
+              <div data-action="open-detail" data-id="${safeId}" class="cursor-pointer flex-1 min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-display font-bold text-base text-slate-900 truncate">${escapeHTML(cust.name)}</h3>
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-terracotta-100 text-terracotta-700">
+                    Subscription • ${st.totalDabbas} Dabbas
+                  </span>
+                  ${st.isExpired
+                    ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-terracotta-500 text-white">Plan Finished</span>`
+                    : st.isExpiringSoon
+                      ? `<span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-md bg-saffron-100 text-saffron-700">${st.remainingDabbas} Left</span>`
+                      : ''
+                  }
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5 truncate">
+                  ${cust.note ? escapeHTML(cust.note) : `Started ${formatReadableDate(cust.subPlan?.startDate || getTodayISO())}`}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-action="whatsapp" data-id="${safeId}" class="tap-btn p-2 rounded-xl bg-sage-50 text-sage-600 hover:bg-sage-100" title="Send WhatsApp Hisab">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/></svg>
+                </button>
+                <button type="button" data-action="open-detail" data-id="${safeId}" class="tap-btn p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200" title="View History & Edit">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v.01M12 12v.01M12 19v.01"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dual Progress Bars: Dabbas & Installments -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-cream p-3 rounded-xl border border-amber-200/60">
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+                  <span class="text-slate-600">Dabbas Used</span>
+                  <span class="text-slate-900">${st.consumedCount} / ${st.totalDabbas}</span>
+                </div>
+                <div class="w-full h-2 bg-amber-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-saffron-500 rounded-full transition-all duration-300" style="width: ${dabbaPct}%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+                  <span class="text-slate-600">Paid (Installments)</span>
+                  <span class="${st.pendingDue === 0 ? 'text-sage-600' : 'text-slate-900'}">₹${st.totalPaid.toLocaleString('en-IN')} / ₹${st.totalAmount.toLocaleString('en-IN')}</span>
+                </div>
+                <div class="w-full h-2 bg-amber-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-sage-500 rounded-full transition-all duration-300" style="width: ${payPct}%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Controls Row -->
+            <div class="flex items-center gap-2">
+              <button type="button" data-action="toggle-dabba" data-id="${safeId}" class="tap-btn flex-1 py-2.5 px-3 rounded-xl border-2 font-display font-bold text-xs flex items-center justify-center gap-1.5 ${dabbaBtnClass}">
+                <span class="w-4 h-4 rounded flex items-center justify-center ${st.isDeliveredOnDate ? 'bg-white/25' : 'bg-white border border-amber-300'}">
+                  ${st.isDeliveredOnDate ? '✓' : ''}
+                </span>
+            <!-- Action Controls Row (Clean 2-Button Layout: Dabba Diya & + Add ₹) -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" data-action="toggle-dabba" data-id="${safeId}" class="tap-btn py-3 px-3 rounded-xl border-2 font-display font-bold text-xs flex items-center justify-center gap-2 ${dabbaBtnClass}">
+                <span class="w-5 h-5 rounded-md flex items-center justify-center ${st.isDeliveredOnDate ? 'bg-white/25' : 'bg-white border border-amber-300'}">
+                  ${st.isDeliveredOnDate ? '✓' : ''}
+                </span>
+                <span>Dabba Diya</span>
+              </button>
+
+              <button type="button" data-action="open-payment" data-id="${safeId}" class="tap-btn py-3 px-3 rounded-xl bg-sage-500 text-white font-display font-bold text-xs flex items-center justify-center gap-1.5 shadow-2xs hover:bg-sage-600">
+                <span>+ Add ₹</span>
+              </button>
+            </div>
+
+            <!-- Footer Status & Renew -->
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <div>
+                ${st.pendingDue > 0
+                  ? `<span class="font-bold text-terracotta-500">Balance Due: ₹${st.pendingDue.toLocaleString('en-IN')}</span>`
+                  : `<span class="font-semibold text-sage-600">Full Amount Paid ✓</span>`
+                }
+              </div>
+              <button type="button" data-action="open-renew" data-id="${safeId}" class="tap-btn px-2.5 py-1 rounded-lg font-bold text-[11px] ${st.isExpired || st.isExpiringSoon ? 'bg-terracotta-500 text-white' : 'bg-amber-50 text-terracotta-700 border border-amber-200'}">
+                Renew Plan
+              </button>
+            </div>
+          </article>
+        `;
+      }
+
+      // =====================================================================
+      // MODAL MANAGEMENT
+      // =====================================================================
+
+      function closeModal(modalId) {
+        const el = document.getElementById(modalId);
+        if (el) el.classList.add('hidden');
+      }
+
+      function selectFormCustomerType(type) {
+        document.getElementById('custTypeInput').value = type;
+        const btnDaily = document.getElementById('typeBtnDaily');
+        const btnSub = document.getElementById('typeBtnSub');
+        const dailyGroup = document.getElementById('dailyFieldsGroup');
+        const subGroup = document.getElementById('subFieldsGroup');
+
+        if (type === 'daily') {
+          btnDaily.className = 'tap-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-2xs transition';
+          btnSub.className = 'tap-btn py-2.5 px-3 rounded-xl text-xs font-bold text-slate-600 transition';
+          dailyGroup.classList.remove('hidden');
+          subGroup.classList.add('hidden');
+        } else {
+          btnSub.className = 'tap-btn py-2.5 px-3 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-2xs transition';
+          btnDaily.className = 'tap-btn py-2.5 px-3 rounded-xl text-xs font-bold text-slate-600 transition';
+          subGroup.classList.remove('hidden');
+          dailyGroup.classList.add('hidden');
+        }
+      }
+
+      function openAddCustomerModal() {
+        document.getElementById('formModalTitle').textContent = 'Add New Customer';
+        document.getElementById('editCustomerId').value = '';
+        document.getElementById('customerForm').reset();
+        document.getElementById('dailyRateInput').value = 80;
+        document.getElementById('subTotalDabbasInput').value = 30;
+        document.getElementById('subTotalAmountInput').value = 2200;
+        document.getElementById('subInitialPaidInput').value = 0;
+        document.getElementById('subStartDateInput').value = appState.selectedDate;
+        document.getElementById('initialPaidWrapper').classList.remove('hidden');
+        selectFormCustomerType('daily');
+        document.getElementById('customerFormModal').classList.remove('hidden');
+      }
+
+      function openEditCustomerModal(custId) {
+        const cust = appState.customers.find(c => c.id === custId);
+        if (!cust) return;
+
+        closeModal('detailModal');
+        document.getElementById('formModalTitle').textContent = 'Edit Customer';
+        document.getElementById('editCustomerId').value = cust.id;
+        document.getElementById('custNameInput').value = cust.name || '';
+        document.getElementById('custPhoneInput').value = cust.phone || '';
+        document.getElementById('custNoteInput').value = cust.note || '';
+        selectFormCustomerType(cust.type);
+
+        if (cust.type === 'daily') {
+          document.getElementById('dailyRateInput').value = cust.rate || 80;
+        } else {
+          document.getElementById('subTotalDabbasInput').value = cust.subPlan?.totalDabbas || 30;
+          document.getElementById('subTotalAmountInput').value = cust.subPlan?.totalAmount || 0;
+          document.getElementById('subStartDateInput').value = cust.subPlan?.startDate || getTodayISO();
+          document.getElementById('initialPaidWrapper').classList.add('hidden');
+        }
+
+        document.getElementById('customerFormModal').classList.remove('hidden');
+      }
+
+      function handleSaveCustomer(e) {
+        e.preventDefault();
+        const editId = document.getElementById('editCustomerId').value;
+        const type = document.getElementById('custTypeInput').value;
+        const name = document.getElementById('custNameInput').value.trim();
+        const phone = document.getElementById('custPhoneInput').value.trim();
+        const note = document.getElementById('custNoteInput').value.trim();
+
+        if (!name) return;
+
+        if (editId) {
+          const existing = appState.customers.find(c => c.id === editId);
+          if (existing) {
+            existing.name = name;
+            existing.phone = phone;
+            existing.note = note;
+            existing.type = type;
+
+            if (type === 'daily') {
+              existing.rate = Number(document.getElementById('dailyRateInput').value || 80);
+            } else {
+              const totalDabbas = Number(document.getElementById('subTotalDabbasInput').value || 30);
+              const totalAmount = Number(document.getElementById('subTotalAmountInput').value || 0);
+              const startDate = document.getElementById('subStartDateInput').value || getTodayISO();
+              existing.subPlan = { totalDabbas, totalAmount, startDate };
+            }
+            showToast(`Updated ${name}`, 'success');
+          }
+        } else {
+          const newCust = {
+            id: generateId('cust'),
+            name,
+            phone,
+            note,
+            type,
+            deliveries: {},
+            payments: []
+          };
+
+          if (type === 'daily') {
+            newCust.rate = Number(document.getElementById('dailyRateInput').value || 80);
+          } else {
+            const totalDabbas = Number(document.getElementById('subTotalDabbasInput').value || 30);
+            const totalAmount = Number(document.getElementById('subTotalAmountInput').value || 0);
+            const initialPaid = Number(document.getElementById('subInitialPaidInput').value || 0);
+            const startDate = document.getElementById('subStartDateInput').value || getTodayISO();
+
+            newCust.subPlan = { totalDabbas, totalAmount, startDate };
+            if (initialPaid > 0) {
+              newCust.payments.push({
+                id: generateId('pay'),
+                date: startDate,
+                amount: initialPaid,
+                mode: 'UPI / Cash',
+                note: 'Advance / 1st Installment'
+              });
+            }
+          }
+
+          appState.customers.unshift(newCust);
+          showToast(`${name} added!`, 'success');
+        }
+
+        saveState();
+        closeModal('customerFormModal');
+        renderAll();
+      }
+
+      function openPaymentModal(custId) {
+        const cust = appState.customers.find(c => c.id === custId);
+        if (!cust) return;
+
+        const stats = cust.type === 'daily'
+          ? getDailyStats(cust, appState.selectedDate)
+          : getSubStats(cust, appState.selectedDate);
+
+        currentModalPendingDue = stats.pendingDue;
+
+        document.getElementById('payCustomerId').value = cust.id;
+        document.getElementById('payModalTitle').textContent = cust.type === 'daily' ? 'Settle Udhaar' : 'Add Installment / Payment';
+        document.getElementById('payModalSubtitle').textContent = cust.name;
+        document.getElementById('payPendingBanner').textContent = `₹${stats.pendingDue.toLocaleString('en-IN')}`;
+        document.getElementById('payAmountInput').value = stats.pendingDue > 0 ? stats.pendingDue : '';
+        document.getElementById('payDateInput').value = appState.selectedDate;
+        document.getElementById('payNoteInput').value = '';
+
+        document.getElementById('paymentModal').classList.remove('hidden');
+      }
+
+      function handleRecordPayment(e) {
+        e.preventDefault();
+        const custId = document.getElementById('payCustomerId').value;
+        const amount = Number(document.getElementById('payAmountInput').value || 0);
+        const mode = document.getElementById('payModeInput').value;
+        const date = document.getElementById('payDateInput').value || appState.selectedDate;
+        const note = document.getElementById('payNoteInput').value.trim();
+
+        if (amount <= 0) return;
+
+        const cust = appState.customers.find(c => c.id === custId);
+        if (!cust) return;
+
+        if (!cust.payments) cust.payments = [];
+        cust.payments.push({
+          id: generateId('pay'),
+          date,
+          amount,
+          mode,
+          note: note || (cust.type === 'subscription' ? 'Installment' : 'Udhaar settled')
+        });
+
+        saveState();
+        closeModal('paymentModal');
+        showToast(`₹${amount} payment recorded for ${cust.name}!`, 'success');
+        renderAll();
+
+        if (!document.getElementById('detailModal').classList.contains('hidden')) {
+          openCustomerDetail(custId);
+        }
+      }
+
+      function openRenewModal(custId) {
+        const cust = appState.customers.find(c => c.id === custId);
+        if (!cust || cust.type !== 'subscription') return;
+
+        const st = getSubStats(cust, appState.selectedDate);
+        document.getElementById('renewCustId').value = cust.id;
+        document.getElementById('renewCustName').textContent = cust.name;
+        document.getElementById('renewDabbasInput').value = cust.subPlan?.totalDabbas || 30;
+        document.getElementById('renewAmountInput').value = cust.subPlan?.totalAmount || 2200;
+        document.getElementById('renewPaidNowInput').value = 0;
+
+        const alertEl = document.getElementById('renewCarryForwardAlert');
+        if (st.pendingDue > 0) {
+          alertEl.classList.remove('hidden');
+          document.getElementById('renewOldDueText').textContent = `₹${st.pendingDue}`;
+        } else {
+          alertEl.classList.add('hidden');
+        }
+
+        document.getElementById('renewModal').classList.remove('hidden');
+      }
+
+      function handleRenewSubscription(e) {
+        e.preventDefault();
+        const custId = document.getElementById('renewCustId').value;
+        const newDabbas = Number(document.getElementById('renewDabbasInput').value || 30);
+        const newAmount = Number(document.getElementById('renewAmountInput').value || 0);
+        const paidNow = Number(document.getElementById('renewPaidNowInput').value || 0);
+
+        const cust = appState.customers.find(c => c.id === custId);
+        if (!cust) return;
+
+        const oldStats = getSubStats(cust, appState.selectedDate);
+        cust.deliveries = {};
+        cust.subPlan = {
+          totalDabbas: newDabbas,
+          totalAmount: newAmount + oldStats.pendingDue,
+          startDate: appState.selectedDate
+        };
+
+        if (paidNow > 0) {
+          cust.payments.push({
+            id: generateId('pay'),
+            date: appState.selectedDate,
+            amount: paidNow,
+            mode: 'UPI / Cash',
+            note: 'Renewal payment'
+          });
+        }
+
+        saveState();
+        closeModal('renewModal');
+        showToast(`Renewed plan for ${cust.name}!`, 'success');
+        renderAll();
+      }
+
+      function openCustomerDetail(custId) {
+        const cust = appState.customers.find(c => c.id === custId);
+        if (!cust) return;
+
+        const safeId = escapeHTML(cust.id);
+        const dateStr = appState.selectedDate;
+        const isDaily = cust.type === 'daily';
+        const stats = isDaily ? getDailyStats(cust, dateStr) : getSubStats(cust, dateStr);
+
+        document.getElementById('detailName').textContent = cust.name;
+        const badge = document.getElementById('detailTypeBadge');
+        badge.textContent = isDaily ? `Daily • ₹${cust.rate}/dabba` : `Subscription • ${stats.totalDabbas} Dabbas`;
+        badge.className = isDaily
+          ? 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-saffron-100 text-saffron-700'
+          : 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-terracotta-100 text-terracotta-700';
+
+        document.getElementById('detailSubInfo').textContent = [
+          cust.phone ? cust.phone : 'No phone added',
+          cust.note ? cust.note : ''
+        ].filter(Boolean).join(' • ');
+
+        const deliveredDates = Object.keys(cust.deliveries || {})
+          .filter(d => cust.deliveries[d] && cust.deliveries[d].delivered)
+          .sort((a, b) => b.localeCompare(a));
+
+        const sortedPayments = [...(cust.payments || [])].sort((a, b) => b.date.localeCompare(a.date));
+
+        const detailBody = document.getElementById('detailBody');
+        detailBody.innerHTML = `
+          <div class="grid grid-cols-3 gap-2">
+            <div class="p-3 rounded-2xl bg-cream border border-amber-200/70 text-center">
+              <div class="text-[11px] font-semibold text-slate-500">Dabbas</div>
+              <div class="font-display font-extrabold text-base text-slate-900 mt-0.5">
+                ${isDaily ? stats.totalDeliveredCount : `${stats.consumedCount}/${stats.totalDabbas}`}
+              </div>
+            </div>
+            <div class="p-3 rounded-2xl bg-sage-50 border border-sage-200/70 text-center">
+              <div class="text-[11px] font-semibold text-sage-700">Total Paid</div>
+              <div class="font-display font-extrabold text-base text-sage-600 mt-0.5">₹${stats.totalPaid.toLocaleString('en-IN')}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-terracotta-50 border border-terracotta-200/70 text-center">
+              <div class="text-[11px] font-semibold text-terracotta-700">Pending</div>
+              <div class="font-display font-extrabold text-base text-terracotta-500 mt-0.5">₹${stats.pendingDue.toLocaleString('en-IN')}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" data-action="whatsapp" data-id="${safeId}" class="tap-btn py-3 px-3 rounded-xl bg-sage-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs">
+              <span>Send WhatsApp Hisab</span>
+            </button>
+            <button type="button" data-action="open-payment" data-id="${safeId}" class="tap-btn py-3 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+              <span>+ Record Payment</span>
+            </button>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Payment History (${sortedPayments.length})</h4>
+            ${sortedPayments.length === 0
+              ? `<p class="text-xs text-slate-400 bg-cream p-3 rounded-xl">No payments recorded yet.</p>`
+              : `<div class="space-y-2 max-h-40 overflow-y-auto pr-1">
+                  ${sortedPayments.map(p => `
+                    <div class="flex items-center justify-between p-2.5 rounded-xl bg-cream border border-amber-200/60 text-xs">
+                      <div>
+                        <div class="font-bold text-slate-800">₹${Number(p.amount).toLocaleString('en-IN')} <span class="font-medium text-slate-500">• ${escapeHTML(p.mode || 'Cash')}</span></div>
+                        <div class="text-[11px] text-slate-400">${formatReadableDate(p.date)} ${p.note ? `— ${escapeHTML(p.note)}` : ''}</div>
+                      </div>
+                      <button type="button" data-action="delete-payment" data-id="${safeId}" data-pay-id="${escapeHTML(p.id)}" class="text-terracotta-500 hover:text-terracotta-700 p-1.5 text-[11px] font-bold" title="Delete entry">✕</button>
+                    </div>
+                  `).join('')}
+                </div>`
+            }
+          </div>
+
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Dabba Delivery Dates (${deliveredDates.length})</h4>
+            ${deliveredDates.length === 0
+              ? `<p class="text-xs text-slate-400 bg-cream p-3 rounded-xl">No dabbas marked delivered yet.</p>`
+              : `<div class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto">
+                  ${deliveredDates.map(d => {
+                    const cleanDate = d.split('_extra_')[0];
+                    return `
+                      <span class="px-2.5 py-1 rounded-lg bg-saffron-50 border border-saffron-200 text-[11px] font-semibold text-slate-800">
+                        ${formatReadableDate(cleanDate).replace(/,\s*\d{4}$/, '')}
+                      </span>
+                    `;
+                  }).join('')}
+                </div>`
+            }
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button type="button" data-action="edit-customer" data-id="${safeId}" class="tap-btn flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">
+              Edit Details
+            </button>
+            <button type="button" data-action="delete-customer" data-id="${safeId}" class="tap-btn py-2.5 px-4 rounded-xl bg-terracotta-50 text-terracotta-600 text-xs font-bold hover:bg-terracotta-100">
+              Delete
+            </button>
+          </div>
+        `;
+
+        document.getElementById('detailModal').classList.remove('hidden');
+      }
+
+      function sendWhatsAppHisab(custId) {
+        const cust = appState.customers.find(c => c.id === custId);
+        if (!cust) return;
+
+        const dateStr = appState.selectedDate;
+        const readableDate = formatReadableDate(dateStr);
+        let msg = '';
+
+        if (cust.type === 'daily') {
+          const st = getDailyStats(cust, dateStr);
+          msg = `Hi ${cust.name}, DabbaHisab update (${readableDate}):\n` +
+                `• Today's Dabba: ${st.isDeliveredOnDate ? 'Delivered ✓' : 'Not taken'}\n` +
+                `• Total Dabbas Taken: ${st.totalDeliveredCount}\n` +
+                `• Total Paid: ₹${st.totalPaid}\n` +
+                `• *Pending Balance: ₹${st.pendingDue}*\n` +
+                `Thank you!`;
+        } else {
+          const st = getSubStats(cust, dateStr);
+          msg = `Hi ${cust.name}, Tiffin Subscription update (${readableDate}):\n` +
+                `• Dabbas Used: ${st.consumedCount} / ${st.totalDabbas} (${Math.max(0, st.remainingDabbas)} remaining)\n` +
+                `• Paid: ₹${st.totalPaid} / ₹${st.totalAmount}\n` +
+                `• *Pending Balance: ₹${st.pendingDue}*\n` +
+                `Thank you!`;
+        }
+
+        let cleanPhone = (cust.phone || '').replace(/\D/g, '');
+        if (cleanPhone.length === 10) {
+          cleanPhone = '91' + cleanPhone;
+        }
+
+        const encoded = encodeURIComponent(msg);
+        const waUrl = cleanPhone ? `https://wa.me/${cleanPhone}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+        window.open(waUrl, '_blank');
+      }
+
+      function exportBackupJSON() {
+        const dataStr = JSON.stringify({
+          app: 'DabbaHisab',
+          exportedAt: new Date().toISOString(),
+          customers: appState.customers
+        }, null, 2);
+
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `DabbaHisab_Backup_${getTodayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON downloaded!', 'success');
+      }
+
+      function importBackupJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (parsed && Array.isArray(parsed.customers)) {
+              appState.customers = parsed.customers;
+              saveState();
+              closeModal('backupModal');
+              renderAll();
+              showToast(`Restored ${parsed.customers.length} customers!`, 'success');
+            } else {
+              showToast('Invalid backup file format.', 'error');
+            }
+          } catch (err) {
+            showToast('Could not read JSON file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+      }
+
+      function loadSampleData() {
+        const today = getTodayISO();
+        const [y, m, d] = today.split('-').map(Number);
+        const getPastISO = (daysAgo) => {
+          const dt = new Date(y, m - 1, d - daysAgo);
+          const offset = dt.getTimezoneOffset() * 60000;
+          return new Date(dt.getTime() - offset).toISOString().split('T')[0];
+        };
+
+        const d1 = getPastISO(1);
+        const d2 = getPastISO(2);
+        const d3 = getPastISO(3);
+
+        appState.customers = [
+          {
+            id: generateId('cust'),
+            name: 'Rahul Sharma (Student PG)',
+            phone: '9876543210',
+            note: 'Room 12, Extra Roti',
+            type: 'daily',
+            rate: 80,
+            deliveries: {
+              [d2]: { delivered: true, rate: 80 },
+              [d1]: { delivered: true, rate: 80 },
+              [today]: { delivered: true, rate: 80 }
+            },
+            payments: [
+              { id: generateId('pay'), date: d2, amount: 80, mode: 'UPI / GPay', note: 'Daily payment', isDailyQuick: true }
+            ]
+          },
+          {
+            id: generateId('cust'),
+            name: 'Sneha Patil (IT Office)',
+            phone: '9822011223',
+            note: 'Monthly 30 Dabbas • Paid in 2 installments',
+            type: 'subscription',
+            subPlan: {
+              totalDabbas: 30,
+              totalAmount: 2200,
+              startDate: getPastISO(12)
+            },
+            deliveries: {
+              [getPastISO(10)]: { delivered: true },
+              [getPastISO(9)]: { delivered: true },
+              [getPastISO(8)]: { delivered: true },
+              [getPastISO(7)]: { delivered: true },
+              [getPastISO(6)]: { delivered: true },
+              [getPastISO(5)]: { delivered: true },
+              [getPastISO(4)]: { delivered: true },
+              [d3]: { delivered: true },
+              [d2]: { delivered: true },
+              [d1]: { delivered: true },
+              [today]: { delivered: true }
+            },
+            payments: [
+              { id: generateId('pay'), date: getPastISO(12), amount: 1000, mode: 'UPI / GPay', note: '1st Installment' },
+              { id: generateId('pay'), date: d3, amount: 500, mode: 'Cash', note: '2nd Installment' }
+            ]
+          },
+          {
+            id: generateId('cust'),
+            name: 'Amit Verma',
+            phone: '9123456789',
+            note: 'Regular Lunch',
+            type: 'daily',
+            rate: 70,
+            deliveries: {
+              [d1]: { delivered: true, rate: 70 },
+              [today]: { delivered: true, rate: 70 }
+            },
+            payments: [
+              { id: generateId('pay'), date: d1, amount: 70, mode: 'Cash', note: 'Daily payment', isDailyQuick: true },
+              { id: generateId('pay'), date: today, amount: 70, mode: 'UPI / GPay', note: 'Daily dabba payment', isDailyQuick: true }
+            ]
+          },
+          {
+            id: generateId('cust'),
+            name: 'Kiran Joshi (Weekly Plan)',
+            phone: '9988776655',
+            note: '7 Days Trial Plan',
+            type: 'subscription',
+            subPlan: {
+              totalDabbas: 7,
+              totalAmount: 550,
+              startDate: getPastISO(6)
+            },
+            deliveries: {
+              [getPastISO(6)]: { delivered: true },
+              [getPastISO(5)]: { delivered: true },
+              [getPastISO(4)]: { delivered: true },
+              [d3]: { delivered: true },
+              [d2]: { delivered: true },
+              [d1]: { delivered: true }
+            },
+            payments: [
+              { id: generateId('pay'), date: getPastISO(6), amount: 550, mode: 'UPI / GPay', note: 'Full upfront' }
+            ]
+          }
+        ];
+
+        saveState();
+        renderAll();
+        showToast('Demo customers loaded!', 'success');
+      }
+
+      // =====================================================================
+      // CENTRALIZED EVENT DELEGATION & WIRING
+      // =====================================================================
+
+      function handleDelegatedAction(action, custId, targetEl) {
+        switch (action) {
+          case 'toggle-dabba':
+            toggleDabbaDelivered(custId);
+            break;
+          case 'toggle-paid':
+            toggleDailyPaidToday(custId);
+            break;
+          case 'open-payment':
+            openPaymentModal(custId);
+            break;
+          case 'open-detail':
+            openCustomerDetail(custId);
+            break;
+          case 'open-renew':
+            openRenewModal(custId);
+            break;
+          case 'whatsapp':
+            sendWhatsAppHisab(custId);
+            break;
+          case 'edit-customer':
+            openEditCustomerModal(custId);
+            break;
+          case 'delete-customer': {
+            const cust = appState.customers.find(c => c.id === custId);
+            if (!cust) return;
+            document.getElementById('confirmTitle').textContent = `Delete ${cust.name}?`;
+            document.getElementById('confirmMessage').textContent = 'All delivery ticks and payment history for this customer will be permanently removed.';
+            pendingConfirmCallback = () => {
+              appState.customers = appState.customers.filter(c => c.id !== custId);
+              saveState();
+              closeModal('confirmModal');
+              closeModal('detailModal');
+              showToast(`${cust.name} deleted`, 'info');
+              renderAll();
+            };
+            document.getElementById('confirmModal').classList.remove('hidden');
+            break;
+          }
+          case 'delete-payment': {
+            const payId = targetEl.dataset.payId;
+            const cust = appState.customers.find(c => c.id === custId);
+            if (!cust || !payId) return;
+            cust.payments = (cust.payments || []).filter(p => p.id !== payId);
+            saveState();
+            showToast('Payment entry removed', 'info');
+            renderAll();
+            openCustomerDetail(custId);
+            break;
+          }
+        }
+      }
+
+      function initEventListeners() {
+        // Header & Navigation
+        const openSheetModal = () => {
+          document.getElementById('sheetWebAppUrlInput').value = sheetWebAppUrl;
+          updateSyncUI();
+          document.getElementById('backupModal').classList.remove('hidden');
+        };
+        document.getElementById('openBackupBtn').addEventListener('click', openSheetModal);
+        document.getElementById('syncStatusHeaderBtn').addEventListener('click', openSheetModal);
+        document.getElementById('quickSyncNowBtn').addEventListener('click', () => pushToGoogleSheet(true));
+
+        document.getElementById('prevDateBtn').addEventListener('click', () => changeDate(-1));
+        document.getElementById('nextDateBtn').addEventListener('click', () => changeDate(1));
+        document.getElementById('jumpTodayBtn').addEventListener('click', jumpToToday);
+
+        // Summary Pending Card Filter
+        document.getElementById('pendingSummaryCard').addEventListener('click', () => setFilter('pending'));
+
+        // Search & Filter Tabs
+        document.getElementById('searchInput').addEventListener('input', renderCustomers);
+        document.getElementById('clearSearchBtn').addEventListener('click', () => {
+          document.getElementById('searchInput').value = '';
+          renderCustomers();
+        });
+
+        document.getElementById('filterTabs').addEventListener('click', (e) => {
+          const btn = e.target.closest('.filter-pill');
+          if (btn && btn.dataset.filter) {
+            setFilter(btn.dataset.filter);
+          }
+        });
+
+        // Customer List Event Delegation
+        document.getElementById('customerList').addEventListener('click', (e) => {
+          const actionEl = e.target.closest('[data-action]');
+          if (!actionEl) return;
+          handleDelegatedAction(actionEl.dataset.action, actionEl.dataset.id, actionEl);
+        });
+
+        // Detail Modal Event Delegation
+        document.getElementById('detailBody').addEventListener('click', (e) => {
+          const actionEl = e.target.closest('[data-action]');
+          if (!actionEl) return;
+          handleDelegatedAction(actionEl.dataset.action, actionEl.dataset.id, actionEl);
+        });
+
+        // Empty State & FAB Add Customer Triggers
+        document.getElementById('fabAddCustomerBtn').addEventListener('click', openAddCustomerModal);
+        document.getElementById('emptyAddBtn').addEventListener('click', openAddCustomerModal);
+        document.getElementById('emptyDemoBtn').addEventListener('click', loadSampleData);
+
+        // Add/Edit Form Type Switcher & Presets
+        document.getElementById('typeBtnDaily').addEventListener('click', () => selectFormCustomerType('daily'));
+        document.getElementById('typeBtnSub').addEventListener('click', () => selectFormCustomerType('subscription'));
+
+        document.getElementById('planPresets').addEventListener('click', (e) => {
+          const btn = e.target.closest('.preset-btn');
+          if (!btn) return;
+          document.getElementById('subTotalDabbasInput').value = btn.dataset.dabbas;
+          document.getElementById('subTotalAmountInput').value = btn.dataset.amount;
+        });
+
+        // Forms Submit
+        document.getElementById('customerForm').addEventListener('submit', handleSaveCustomer);
+        document.getElementById('paymentForm').addEventListener('submit', handleRecordPayment);
+        document.getElementById('renewForm').addEventListener('submit', handleRenewSubscription);
+
+        document.getElementById('payFullQuickBtn').addEventListener('click', () => {
+          document.getElementById('payAmountInput').value = currentModalPendingDue;
+        });
+
+        // Backup & Reset Controls
+        document.getElementById('saveSheetUrlBtn').addEventListener('click', async () => {
+          const urlVal = (document.getElementById('sheetWebAppUrlInput').value || '').trim();
+          sheetWebAppUrl = urlVal;
+          try {
+            if (urlVal) {
+              localStorage.setItem(SHEET_URL_KEY, urlVal);
+            } else {
+              localStorage.removeItem(SHEET_URL_KEY);
+              setDirtyFlag(false);
+            }
+          } catch (e) {}
+          updateSyncUI();
+          if (urlVal) {
+            if (appState.customers.length > 0) {
+              await pushToGoogleSheet(true);
+            } else {
+              await pullFromGoogleSheet(true);
+            }
+          } else {
+            showToast('Disconnected Google Sheet (Local mode active)', 'info');
+          }
+        });
+
+        document.getElementById('manualPushSheetBtn').addEventListener('click', () => pushToGoogleSheet(true));
+        document.getElementById('manualPullSheetBtn').addEventListener('click', () => pullFromGoogleSheet(true));
+
+        document.getElementById('copyAppsScriptBtn').addEventListener('click', () => {
+          const codeBox = document.getElementById('appsScriptCodeBox');
+          codeBox.select();
+          codeBox.setSelectionRange(0, 99999);
+          try {
+            document.execCommand('copy');
+            showToast('Code.gs copied to clipboard!', 'success');
+          } catch (e) {
+            showToast('Select and copy the code manually.', 'info');
+          }
+        });
+
+        document.getElementById('exportBackupBtn').addEventListener('click', exportBackupJSON);
+        document.getElementById('importBackupInput').addEventListener('change', importBackupJSON);
+        document.getElementById('backupLoadDemoBtn').addEventListener('click', () => {
+          loadSampleData();
+          closeModal('backupModal');
+        });
+        document.getElementById('resetAllDataBtn').addEventListener('click', () => {
+          document.getElementById('confirmTitle').textContent = 'Reset All App Data?';
+          document.getElementById('confirmMessage').textContent = 'This will erase all customers and hisab records on this device.';
+          pendingConfirmCallback = () => {
+            appState.customers = [];
+            saveState();
+            closeModal('confirmModal');
+            closeModal('backupModal');
+            renderAll();
+            showToast('All data cleared', 'info');
+          };
+          document.getElementById('confirmModal').classList.remove('hidden');
+        });
+
+        // Confirm Modal Proceed Button
+        document.getElementById('confirmProceedBtn').addEventListener('click', () => {
+          if (typeof pendingConfirmCallback === 'function') {
+            pendingConfirmCallback();
+            pendingConfirmCallback = null;
+          }
+        });
+
+        // Global Modal Close Buttons & Backdrop Clicks
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closeModal(btn.dataset.closeModal);
+          });
+        });
+
+        document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) {
+              backdrop.classList.add('hidden');
+            }
+          });
+        });
+
+        // Flush unsynced edits immediately when user minimizes/switches app or closes tab
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') {
+            flushPendingSyncOnHide();
+          }
+        });
+        window.addEventListener('pagehide', flushPendingSyncOnHide);
+      }
+
+      // Boot App
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        initEventListeners();
+        updateDateHeader();
+        renderAll();
+        if (sheetWebAppUrl) {
+          pullFromGoogleSheet(false);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
